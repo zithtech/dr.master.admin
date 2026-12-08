@@ -6,6 +6,10 @@ import { RouterProvider } from 'react-router';
 
 import { AppProviders } from '@/app/providers/AppProviders';
 import { router } from '@/app/router';
+import { registerMasterSession } from '@/features/master/masterSession';
+
+// Before the first render, so the dashboard's first requests carry the token.
+registerMasterSession();
 
 const rootElement = document.getElementById('root');
 
