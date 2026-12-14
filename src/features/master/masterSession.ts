@@ -49,7 +49,27 @@ function jwtExpiry(token: string): number | null {
   }
 }
 
+let sessionGeneration = 0;
+const requestGenerations = new WeakMap<object, number>();
+
+export function setMasterSession(session: {
+  token: string;
+  role: string;
+  name: string;
+  email: string;
+}): void {
+  sessionGeneration += 1;
+  if (typeof window === 'undefined') return;
+  localStorage.setItem('hms_master_auth', 'true');
+  localStorage.setItem(MASTER_TOKEN_KEY, session.token);
+  localStorage.setItem('hms_master_role', session.role);
+  localStorage.setItem('hms_master_name', session.name);
+  localStorage.setItem('hms_master_email', session.email.trim().toLowerCase());
+}
+
 export function clearMasterSession(): void {
+  sessionGeneration += 1;
+  if (typeof window === 'undefined') return;
   [MASTER_TOKEN_KEY, ...MASTER_SESSION_KEYS].forEach((k) => localStorage.removeItem(k));
 }
 
@@ -71,10 +91,27 @@ export function registerMasterSession(): void {
   if (registered) return;
   registered = true;
 
-  setTokenGetter((config) => (isProtectedMasterEndpoint(config.url) ? getMasterToken() : null));
+  setTokenGetter((config) => {
+    if (!isProtectedMasterEndpoint(config.url)) return null;
+    const token = getMasterToken();
+    requestGenerations.set(config, sessionGeneration);
+    return token;
+  });
 
-  setUnauthorizedHandler((url) => {
+  setUnauthorizedHandler((url, sentToken, config) => {
     if (!isProtectedMasterEndpoint(url)) return;
+
+    const requestGen = config ? requestGenerations.get(config) : undefined;
+    if (requestGen !== undefined && requestGen !== sessionGeneration) {
+      return;
+    }
+
+    const activeToken =
+      typeof window !== 'undefined' ? localStorage.getItem(MASTER_TOKEN_KEY) : null;
+    if (sentToken !== activeToken) {
+      return;
+    }
+
     clearMasterSession();
     if (typeof window !== 'undefined' && window.location.pathname !== ROUTES.masterLogin) {
       window.location.assign(ROUTES.masterLogin);

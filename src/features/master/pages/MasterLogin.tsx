@@ -8,12 +8,13 @@
 
 /* eslint-disable jsx-a11y/label-has-associated-control */
 
+import axios from 'axios';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { ROUTES } from '@/app/routes';
+import { setMasterSession } from '@/features/master/masterSession';
 import { apiClient } from '@/shared/api/client';
-import axios from 'axios';
 
 export function MasterLogin() {
   const [email, setEmail] = useState('');
@@ -33,11 +34,12 @@ export function MasterLogin() {
         password,
       });
       const data = res.data;
-      localStorage.setItem('hms_master_auth', 'true');
-      localStorage.setItem('hms_master_token', data.token);
-      localStorage.setItem('hms_master_role', data.role);
-      localStorage.setItem('hms_master_name', data.name);
-      localStorage.setItem('hms_master_email', email.trim().toLowerCase());
+      setMasterSession({
+        token: data.token,
+        role: data.role,
+        name: data.name,
+        email,
+      });
       navigate(ROUTES.masterDashboard);
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {
