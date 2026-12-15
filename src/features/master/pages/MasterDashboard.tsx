@@ -50,6 +50,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { ROUTES } from '@/app/routes';
+import { clearMasterSession, getMasterToken } from '@/features/master/masterSession';
 
 const { Text } = Typography;
 const { Option } = Select;
@@ -94,7 +95,8 @@ export function MasterDashboard({ defaultTab = 'tenants' }: MasterDashboardProps
   const { message, modal } = App.useApp();
 
   useEffect(() => {
-    if (!localStorage.getItem('hms_master_auth')) navigate(ROUTES.masterLogin);
+    // A usable (well-formed, unexpired) token is required, not just the auth flag.
+    if (!getMasterToken()) navigate(ROUTES.masterLogin);
   }, [navigate]);
 
   const [activeTab, setActiveTab] = useState<'tenants' | 'hospitals' | 'admins' | 'admin_users'>(
@@ -390,9 +392,7 @@ export function MasterDashboard({ defaultTab = 'tenants' }: MasterDashboardProps
   }, [activeTab]);
 
   const handleLogout = () => {
-    ['hms_master_auth', 'hms_master_token', 'hms_master_role', 'hms_master_name'].forEach((k) =>
-      localStorage.removeItem(k),
-    );
+    clearMasterSession();
     navigate(ROUTES.masterLogin);
   };
 

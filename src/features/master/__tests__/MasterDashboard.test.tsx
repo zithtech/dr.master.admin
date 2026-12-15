@@ -31,6 +31,9 @@ describe('MasterDashboard - Hospital Tenants Page & CRUD', () => {
 
   beforeEach(() => {
     localStorage.setItem('hms_master_auth', 'true');
+    // The dashboard requires an unexpired master token, not just the flag.
+    const payload = btoa(JSON.stringify({ sub: 'm', exp: Math.floor(Date.now() / 1000) + 3600 }));
+    localStorage.setItem('hms_master_token', `e30.${payload.replace(/=+$/, '')}.sig`);
     vi.clearAllMocks();
   });
 
