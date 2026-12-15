@@ -49,7 +49,8 @@ describe('masterSession stale 401 protection', () => {
   });
 
   afterEach(() => {
-    apiClient.defaults.adapter = originalAdapter;
+    if (originalAdapter === undefined) delete apiClient.defaults.adapter;
+    else apiClient.defaults.adapter = originalAdapter;
     localStorage.clear();
     vi.restoreAllMocks();
   });
@@ -68,7 +69,7 @@ describe('masterSession stale 401 protection', () => {
     let rejectRequestA!: (err: unknown) => void;
     apiClient.defaults.adapter = vi.fn(
       (config: InternalAxiosRequestConfig) =>
-        new Promise((_resolve, reject) => {
+        new Promise<AxiosResponse>((_resolve, reject) => {
           rejectRequestA = () => reject(make401Error(config));
         }),
     );
@@ -106,7 +107,7 @@ describe('masterSession stale 401 protection', () => {
     let rejectRequestA!: () => void;
     apiClient.defaults.adapter = vi.fn(
       (config: InternalAxiosRequestConfig) =>
-        new Promise((_resolve, reject) => {
+        new Promise<AxiosResponse>((_resolve, reject) => {
           rejectRequestA = () => reject(make401Error(config));
         }),
     );
@@ -137,7 +138,7 @@ describe('masterSession stale 401 protection', () => {
     let rejectFirstRequest!: () => void;
     apiClient.defaults.adapter = vi.fn(
       (config: InternalAxiosRequestConfig) =>
-        new Promise((_resolve, reject) => {
+        new Promise<AxiosResponse>((_resolve, reject) => {
           rejectFirstRequest = () => reject(make401Error(config));
         }),
     );
